@@ -1,0 +1,73 @@
+<!doctype html>
+<!-- example_workflow.html  v1  2026-11-30  (sloth-motion skill)
+     Process animation: a workflow strip that builds, then walks through its stages one click at a time
+     (field look; Calibri is loaded from PowerPoint when it is installed, otherwise Arial is used).
+     Beats (s): 0-2.8 cards rise one by one and the arrows draw | one segment of 2.2 s per stage: the previous
+     stage hands over (fades, gets a tick, a dot runs along the arrow), the stage lights in the accent colour and its
+     "operation -> output" panel appears, then it HOLDS lit (clip ends on a finished picture) | outro 1.2 s: last
+     stage ticked, closing line.
+     Clips for PowerPoint (slide opens = clip 1, then one click per stage, one for the outro):
+       node capture_canvas.mjs example_workflow.html --out V10_flow --w 1920 --h 780 --clips 0,2.8,5,7.2,9.4,11.6,13.8,15
+     Live: open in a browser or inline into a claude.ai Slides <x-embed>; it plays straight through and holds. -->
+<html><head><meta charset="utf-8">
+<style>
+/* Calibri ships inside PowerPoint (not installed for other apps): load it by file URL so the clip matches the deck */
+@font-face{font-family:'Calibri';src:url('file:///Applications/Microsoft%20PowerPoint.app/Contents/Resources/DFonts/Calibri.ttf')}
+@font-face{font-family:'Calibri';font-weight:bold;src:url('file:///Applications/Microsoft%20PowerPoint.app/Contents/Resources/DFonts/Calibrib.ttf')}
+html,body{margin:0;height:100%;overflow:hidden;background:#FFFFFF}canvas{display:block;width:100%;height:100%}</style>
+</head><body><canvas id="c"></canvas>
+<script src="canvas_kit.js"></script>
+<script>
+const DATA = {                                   // illustrative stages: write your own; numbers from facts.csv
+  stages: [
+    ['Sightings', 'occurrence records, cleaned and gridded', 'presence cells on a 1-km grid'],
+    ['Habitat', 'species distribution model', 'habitat suitability map'],
+    ['Resistance', 'cost = f(suitability), roads = maximum', 'cost of crossing each cell'],
+    ['Paths', 'least-cost paths between core areas', 'corridors between parks'],
+    ['Flow', 'circuit theory', 'current: where movement funnels']],
+  close: 'Every number on the next slides comes out of these five steps.' };
+const C = { bg: '#FFFFFF', ink: '#1E3B2F', mu: '#7F8C6A', acc: '#1E3B2F', soft: '#F5F0E6', line: '#C8B48A', on: '#FFFFFF' };
+const F = 'Calibri, Arial, sans-serif', FH = 'Georgia, serif';
+const { P, L, T, R, Ci, PL } = K;
+const N = DATA.stages.length, B0 = 2.8, SEG = 2.2, OUT = 1.2;
+const S = i => B0 + i * SEG;                      // stage i is explained in [S(i), S(i + 1)]; S(N) starts the outro
+const END = S(N) + OUT;
+const CW = 300, CH = 150, GAP = (1840 - N * CW) / (N - 1), Y = 120;
+const cx = i => 40 + i * (CW + GAP);
+// Each clip must END on a finished picture (it is the poster the audience looks at until the next click):
+// stage i lights and shows its panel early in its segment and stays lit until the NEXT segment starts;
+// only then does it hand over (fade, tick, dot to the next stage).
+const lit = (i, t) => P(t, S(i) + 0.6, S(i) + 1.0) * (1 - P(t, S(i + 1), S(i + 1) + 0.5));
+const panel = (i, t) => P(t, S(i) + 0.8, S(i) + 1.3) * (1 - P(t, S(i + 1), S(i + 1) + 0.4));
+
+function draw(t) {
+  DATA.stages.forEach(([title, op, out], i) => {
+    const d = 0.2 + i * 0.45, a = P(t, d, d + 0.5), y = Y + (1 - a) * 18, l = lit(i, t);
+    R(cx(i), y, CW, CH, 18, C.soft, a);
+    if (l > 0) R(cx(i), y, CW, CH, 18, C.acc, l);
+    Ci(cx(i) + 44, y + 46, 22, l > 0.5 ? C.on : C.acc, a);
+    T(String(i + 1), cx(i) + 44, y + 54, 'bold 24px ' + F, l > 0.5 ? C.acc : C.on, 'center', a);
+    T(title, cx(i) + 80, y + 56, 'bold 34px ' + FH, l > 0.5 ? C.on : C.ink, 'left', a);
+    const tk = P(t, S(i + 1) + 0.2, S(i + 1) + 0.6);                     // tick once it has handed over
+    PL([cx(i) + CW - 64, y + CH - 40, cx(i) + CW - 50, y + CH - 26, cx(i) + CW - 26, y + CH - 58], tk, C.ink, 6);
+    if (i < N - 1) {
+      const x0 = cx(i) + CW + 8, x1 = cx(i + 1) - 10;
+      PL([x0, Y + CH / 2, x1, Y + CH / 2], P(t, d + 0.3, d + 0.7), C.line, 4, true);
+      const m = (t - S(i + 1) - 0.1) / 0.6;                               // dot runs to the next stage
+      if (m > 0 && m < 1) Ci(L(x0, x1, K.EI(m)), Y + CH / 2, 9, C.ink);
+    }
+    const pa = panel(i, t);                                               // "operation -> output" panel
+    if (pa > 0) {
+      const x = Math.min(Math.max(cx(i) + CW / 2 - 420, 40), 1880 - 840);
+      PL([cx(i) + CW / 2, Y + CH + 10, cx(i) + CW / 2, Y + CH + 70], 1, C.line, 3, false, pa);
+      R(x, Y + CH + 80, 840, 170, 18, C.soft, pa);
+      T(op, x + 36, Y + CH + 140, '30px ' + F, C.ink, 'left', pa);
+      T('\u2192  ' + out, x + 36, Y + CH + 200, 'bold 34px ' + F, C.acc, 'left', pa * P(t, S(i) + 1.3, S(i) + 1.8));
+    }
+  });
+  T(DATA.close, 960, 640, 'italic 32px ' + FH, C.mu, 'center', P(t, S(N) + 0.4, S(N) + 1.0));
+}
+window.animReady = Promise.all(['30px Calibri', 'bold 30px Calibri', 'bold 34px Georgia']
+  .map(f => document.fonts.load(f).catch(() => null)));             // capture waits for this
+window.animReady.then(() => K.setup({ LW: 1920, LH: 780, bg: C.bg, draw, end: END }));
+</script></body></html>

@@ -1,0 +1,13 @@
+{
+  "name": "sloth-motion",
+  "version": "1.0.0",
+  "description": "Animation-first scientific talks: every method step explained by motion, every number traced to the data. Canvas animations recorded frame-exact to MP4, PowerPoint decks built by script, claude.ai Slides with live canvas.",
+  "author": {
+    "name": "andamanchankhao",
+    "url": "https://github.com/andamanchankhao"
+  },
+  "homepage": "https://github.com/andamanchankhao/sloth-motion",
+  "repository": "https://github.com/andamanchankhao/sloth-motion",
+  "license": "MIT",
+  "keywords": ["presentation", "slides", "animation", "powerpoint", "science", "canvas", "video", "talk"]
+}

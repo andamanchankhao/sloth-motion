@@ -1,0 +1,64 @@
+<!doctype html>
+<!-- example_cv_folds.html  v1  2026-11-30  (sloth-motion skill)
+     Method animation: "k-fold cross-validation, repeated R times" (editorial look).
+     Beats (s): 0.1-1.0 plots appear scattered | 0.8-2.4 they sort into k fold columns | 2.6-9.6 the held-out
+     fold steps along while the repeat counter runs to R | 3.0-5.0 the score panel builds | 9.6-10.6 summary
+     "k x R refits" | hold to 11. Numbers come from DATA (fill it from facts.csv; never type results here).
+     Live: open in a browser (or inline into a claude.ai Slides <x-embed>). Still: ?t=6. Capture for PowerPoint:
+     node capture_canvas.mjs example_cv_folds.html --out V9_cv --w 1920 --h 724 --clips 0,11  -->
+<html><head><meta charset="utf-8">
+<style>html,body{margin:0;height:100%;overflow:hidden;background:#F0EEE6}canvas{display:block;width:100%;height:100%}</style>
+</head><body><canvas id="c"></canvas>
+<script src="canvas_kit.js"></script>
+<script>
+const DATA = { n: 120, k: 10, reps: 100, unit: 'plots' };               // illustrative: fill from facts.csv
+const C = { bg: '#F0EEE6', ink: '#1F1E1C', mu: '#6E6A64', acc: '#C8603F', acc2: '#E3A589', dot: '#8C8984', card: '#E6E2D8' };
+const F = 'Prompt, Tahoma, Arial, sans-serif';
+const { P, PM, L, rnd, count, fmt, T, R, Ci } = K;
+
+// layout once: random start positions, then a random order assigns each plot to a fold column
+const D = [];
+for (let i = 0; i < DATA.n; i++) D.push({ x0: 60 + rnd(i) * 780, y0: 110 + rnd(i * 7 + 1) * 340, key: rnd(i * 13 + 5), i });
+D.slice().sort((a, b) => a.key - b.key).forEach((d, j) => { d.f = j % DATA.k; d.r = Math.floor(j / DATA.k); });
+const colX = f => 80 + f * 82, rowY = r => 140 + r * 29;
+const T_REP = 2.6, DT_REP = 0.07, T_DONE = T_REP + (DATA.reps - 1) * DT_REP;
+
+function draw(t) {
+  T(fmt(DATA.n) + ' ' + DATA.unit.toUpperCase(), 0, 36, 'bold 24px ' + F, C.mu, 'left', P(t, 0.1, 0.5));
+  const rep = t < T_REP ? 1 : Math.min(DATA.reps, 1 + Math.floor((t - T_REP) / DT_REP));
+  const live = t >= T_REP && t < T_DONE + 0.3;
+  const hf = live ? Math.floor((t - T_REP) / 0.4) % DATA.k : -1;              // held-out fold
+  T('REPEAT ' + rep + ' / ' + DATA.reps, 860, 36, 'bold 28px ' + F, C.acc, 'right', P(t, 2.4, 2.8));
+  if (hf >= 0) R(colX(hf) - 32, 118, 64, 364, 12, C.acc2, 0.35);
+  const done = P(t, T_DONE + 0.1, T_DONE + 0.8);                                // every plot has been held out
+  D.forEach(d => {
+    const k = PM(t, 0.8 + d.r * 0.04, 2.2 + d.r * 0.04);
+    const x = L(d.x0, colX(d.f), k), y = L(d.y0, rowY(d.r), k);
+    Ci(x, y, 9 * P(t, 0.1 + d.i * 0.004, 0.5 + d.i * 0.004), hf === d.f ? C.acc : C.dot);
+    if (done > 0) Ci(x, y, 9, C.acc, done);
+  });
+  for (let f = 0; f < DATA.k; f++) T(String(f + 1), colX(f), 516, '24px ' + F, C.mu, 'center', P(t, 2.0, 2.4));
+  T('fold', 0, 516, '24px ' + F, C.mu, 'left', P(t, 2.0, 2.4));
+  const lg = P(t, 2.6, 3.0);
+  Ci(10, 570, 9, C.acc, lg); T('held-out fold: predicted', 30, 578, '24px ' + F, C.ink, 'left', lg);
+  Ci(370, 570, 9, C.dot, lg); T('training ' + DATA.unit + ': whole model refitted', 390, 578, '24px ' + F, C.ink, 'left', lg);
+  // score panel
+  const a = P(t, 3.0, 3.6), b = P(t, 3.6, 4.2), c = P(t, 4.2, 4.8);
+  T('SCORED ON THE HELD-OUT FOLD', 1000, 36, 'bold 24px ' + F, C.mu, 'left', a);
+  ['RMSE', 'R\u00b2', 'bias'].forEach((s, q) => {
+    const x = 1000 + q * 150, X = K.X; X.globalAlpha = a; X.strokeStyle = C.ink; X.lineWidth = 2;
+    X.beginPath(); X.roundRect(x, 60, 130, 46, 23); X.stroke(); X.globalAlpha = 1;
+    T(s, x + 65, 92, 'bold 24px ' + F, C.ink, 'center', a);
+  });
+  T('every choice is refitted', 1000, 200, 'bold 44px ' + F, C.acc, 'left', b);
+  T('inside each fold, so the score tests', 1000, 240, '24px ' + F, C.ink, 'left', b);
+  T('the whole procedure', 1000, 274, '24px ' + F, C.ink, 'left', b);
+  R(1000, 330, 620, 120, 16, C.card, c);
+  T('no held-out ' + DATA.unit.replace(/s$/, '') + ' enters any part of a fit', 1028, 400, 'bold 24px ' + F, C.ink, 'left', c);
+  // summary after the last repeat
+  const s = P(t, T_DONE + 0.3, T_DONE + 1.0);
+  T(fmt(count(DATA.k * DATA.reps, s)), 1000, 560, 'bold 96px ' + F, C.acc, 'left', s);
+  T('model refits (' + DATA.k + ' folds \u00d7 ' + DATA.reps + ' repeats)', 1000, 600, '24px ' + F, C.ink, 'left', s);
+}
+K.setup({ LW: 1664, LH: 628, bg: C.bg, draw, end: 11 });
+</script></body></html>

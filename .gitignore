@@ -1,0 +1,4 @@
+.DS_Store
+*_TEST*
+node_modules/
+dist/

@@ -1,0 +1,17 @@
+{
+  "name": "sloth-motion",
+  "owner": {
+    "name": "andamanchankhao",
+    "url": "https://github.com/andamanchankhao"
+  },
+  "description": "sloth-motion: an Agent Skill for animation-first scientific talks (canvas animations, PowerPoint decks built by script, claude.ai Slides).",
+  "plugins": [
+    {
+      "name": "sloth-motion",
+      "source": "./",
+      "description": "Animation-first scientific talks: every method step explained by motion, every number traced to the data.",
+      "version": "1.0.0",
+      "category": "productivity"
+    }
+  ]
+}
